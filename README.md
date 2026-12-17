@@ -4,6 +4,28 @@
 
 **阶段状态：Phase 1–8 全部完成，V1.0 已交付；Phase 9.1–9.4 已完成。** Phase 9 为可选的 Kafka + Flink 实时扩展：已完成 Kafka/Flink 基础设施、`event_v1` 消息契约、DWD 回放器、schema 校验/DLQ 消费者、`ecommerce_rt` 5 张结果表与最小权限账号，以及 Flink DataStream 实时作业（`event_id` 去重 → UTC 日窗口 → JDBC upsert）。9.4 分 20 批回放覆盖 137 个完整日（DWD 2,755,641 条，含前瞻重复共发 3,599,961 条），13 指标 × 137 天与离线 ADS 及独立 DWD SQL 全部 MATCH，并完成吞吐/延迟/反压容量验收。
 
+## Codex Skill：电商数据比较与解读
+
+把本地 CSV、TSV 或 Excel 的电商行为或订单明细交给 `$ecommerce-compare`，可以比较两个期间的订单、金额或浏览后支付率，并查看变化集中在哪些日期和商品。分析在本地运行，需要 Python 3.10+。读取 Excel 还需要 `openpyxl`。
+
+用支持 `gh skill` 的 GitHub CLI 安装到个人 Codex：
+
+```bash
+gh skill install mz579/ecommerce-data-platform ecommerce-compare --agent codex --scope user
+```
+
+安装后，在 Codex 中打开含有导出文件的项目，并提交类似的指令：
+
+> 用 $ecommerce-compare 分析「行为明细.csv」，比较 2026-06-01 至 2026-06-07 与 2026-06-08 至 2026-06-14 的浏览后支付率，列出分子、分母，以及变化较大的商品。
+
+也可以在仓库根目录直接运行随包的合成样例：
+
+```bash
+python skills/ecommerce-compare/scripts/compare.py skills/ecommerce-compare/assets/example.csv
+```
+
+样例报告显示浏览后支付率由 10/100（10%）降至 6/80（7.5%），下降 2.5 个百分点。[Skill 使用说明](skills/ecommerce-compare/SKILL.md) · [指标口径](skills/ecommerce-compare/references/metrics.md)
+
 ---
 
 ## 1. 一句话定位
