@@ -134,6 +134,13 @@ def build(args):
         if base.get("currency") != current.get("currency"):
             blocked_amount_comparison = True
             warnings.append("两期币种不同或币种信息不一致，金额差值留空。")
+        if (
+            base["metrics"]["revenue"] is not None
+            and current["metrics"]["revenue"] is not None
+            and base["amount_events"] != current["amount_events"]
+        ):
+            blocked_amount_comparison = True
+            warnings.append("两期金额对应的行为阶段不同，金额差值留空。")
     if args.amount_basis and not (args.item is not None and args.amount_basis == "order_total"):
         order_days = {}
         boundary_orders = set()

@@ -12,7 +12,7 @@ PEOPLE_STAGES = {"view", "cart", *COMMERCE}
 STAGE_NAMES = {"view": "浏览", "cart": "加购", "order": "下单", "pay": "支付", "purchase": "交易"}
 
 
-def _amount_total(commerce, fields, amount_basis, warnings):
+def _amount_total(commerce, fields, amount_basis, amount_events, warnings):
     """Sum a confirmed order or line measure; an ambiguous total stays unknown."""
     currency_values = {row["currency"].strip().upper() for row in commerce}
     currency = next(iter(currency_values)) if len(currency_values) == 1 else None
@@ -25,6 +25,9 @@ def _amount_total(commerce, fields, amount_basis, warnings):
     if amount_basis not in {"order_total", "line_amount"}:
         raise ValueError("amount_basis 须为 order_total 或 line_amount。")
     if not commerce:
+        return None, currency
+    if len(amount_events) > 1:
+        warnings.append("金额记录包含多个行为阶段，请按同一阶段筛选后再汇总。")
         return None, currency
     if len(currency_values) > 1:
         warnings.append("订单记录包含多种币种或部分币种缺失，请按币种分别汇总。")
@@ -48,10 +51,6 @@ def _amount_total(commerce, fields, amount_basis, warnings):
             total += next(iter(amounts))
         else:
             if len(lines) > 1:
-                stages = {row["event"] for row in lines}
-                if len(stages) > 1:
-                    warnings.append("同一订单跨多个行为阶段重复记录，无法确认唯一商品行。")
-                    return None, currency
                 keys = [row.get("line_id") for row in lines]
                 if not all(keys):
                     keys = [row["item_id"] for row in lines]
@@ -172,11 +171,14 @@ def summarize(rows, kind, source_fields, *, amount_basis=None, tracked_events=No
             metrics["orders"] = len(ids)
     elif commerce:
         warnings.append("缺少订单号，无法从购买或支付记录核实订单数。")
+    amount_events = sorted({row["event"] for row in commerce})
     with localcontext() as context:
         # Refuse silently rounded sums even for extreme decimal input.
         context.traps[Inexact] = True
         try:
-            metrics["revenue"], currency = _amount_total(commerce, fields, amount_basis, warnings)
+            metrics["revenue"], currency = _amount_total(
+                commerce, fields, amount_basis, amount_events, warnings
+            )
         except DecimalException:
             metrics["revenue"], currency = None, None
             warnings.append("金额超出可精确汇总的范围，请核查原始金额列。")
@@ -191,6 +193,7 @@ def summarize(rows, kind, source_fields, *, amount_basis=None, tracked_events=No
         "warnings": warnings,
         "items": dict(item_counts),
         "currency": currency,
+        "amount_events": amount_events,
     }
 
 
