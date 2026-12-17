@@ -1,0 +1,4 @@
+interface:
+  display_name: "电商数据比较与解读"
+  short_description: "比较两期电商行为或订单数据，核对转化率与金额并定位商品变化"
+  default_prompt: "用 $ecommerce-compare 看看这份数据，比较可比的两个期间，说明变化集中在哪里。"
